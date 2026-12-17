@@ -117,23 +117,28 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 main{min-height:100dvh}
 .view{padding-top:var(--nav-h)}
 
-/* ---------- Hero: one layered stage (photo underneath, type and buttons on top) ---------- */
-/* Hero: the mark as an isometric line figure (vendor/hairline) large on the right, the copy on a card at the lower left.
-   initHero() lines the figure up so the bottom edge of the mark's top-left bar runs into the card's top-right corner. */
-.hero{position:relative;min-height:max(620px,calc(100svh - var(--nav-h)));overflow:hidden}
-.hero-fig{position:absolute;right:calc(var(--gutter) * -1.4);top:44%;transform:translateY(calc(-50% + var(--lead,0px)));width:min(58vw,900px);
+/* ---------- Hero ---------- */
+/* Hero: the copy floats on the left and the mark (vendor/hairline isometric line figure) sits on the right,
+   both centred on one line. The figure is in normal flow with overflow visible, so it never clips. */
+.hero{overflow-x:clip;display:grid;grid-template-columns:minmax(0,600px) minmax(0,1fr);align-items:center;column-gap:clamp(32px,5vw,96px);
+  padding-block:clamp(88px,12vh,136px) clamp(24px,5vh,64px)}
+/* The figure's 400×320 stage has empty room around the mark (and above it for the lift). The stage keeps its full size,
+   because the engine maps the pointer to it, and negative margins trim that room so the mark itself fills the column and
+   centres on the copy. A lifted part rises into the hero's top padding; overflow is only clipped sideways. */
+.hero-fig{grid-column:2;grid-row:1;justify-self:end;--fw:min(128%,900px);width:var(--fw);
+  margin:calc(var(--fw) * -.2475) calc(var(--fw) * -.215) calc(var(--fw) * -.0875) 0;
   --hairline-plate:var(--bg);--hairline-hi:var(--ink);--hairline-edge:color-mix(in srgb,var(--ink) 50%,var(--bg));
   --hairline-mid:color-mix(in srgb,var(--ink) 30%,var(--bg));--hairline-lo:color-mix(in srgb,var(--ink) 15%,var(--bg));--hairline-stroke:1}
-.hero-copy{position:absolute;left:var(--gutter);bottom:clamp(32px,7vh,72px);width:min(600px,calc(100% - 2 * var(--gutter)));z-index:2;pointer-events:none}
-.hero-copy>*{pointer-events:auto}
-.hero-card{display:grid;gap:clamp(20px,2vw,28px);padding:clamp(24px,3vw,44px);border-radius:var(--r);background:var(--card);border:1px solid var(--card-line)}
+.hero-fig svg{display:block;width:100%;height:auto;overflow:visible}
+.hero-copy{grid-column:1;grid-row:1;position:relative;z-index:2}
+.hero-card{display:grid;gap:clamp(20px,2vw,28px)}
 .hero h1{font-size:clamp(1.6rem,4.2vw,4rem);line-height:1;letter-spacing:-.05em;font-weight:600}
-.hero-card p{color:var(--mute);font-size:clamp(1rem,1.15vw,1.12rem);text-wrap:balance}
+.hero-card p{color:var(--mute);font-size:clamp(1rem,1.15vw,1.12rem);max-width:34em;text-wrap:balance}
 .hero-cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:clamp(4px,.6vw,10px)}
-@media (max-width:1260px){
-  .hero{min-height:auto;display:flex;flex-direction:column;padding-top:clamp(12px,3vw,32px)}
-  .hero-fig{position:relative;right:auto;top:auto;transform:none;width:min(100%,640px);margin:0 auto}
-  .hero-copy{position:relative;left:auto;bottom:auto;width:min(100%,690px);margin:clamp(28px,6vw,48px) auto 0}
+@media (max-width:1100px){
+  .hero{grid-template-columns:minmax(0,1fr);row-gap:clamp(28px,6vw,48px);padding-block:clamp(80px,14vw,112px) 8px}
+  .hero-fig{grid-column:1;grid-row:1;justify-self:center;--fw:min(170%,800px);margin:calc(var(--fw) * -.2475) calc(var(--fw) * -.21) calc(var(--fw) * -.0875)}
+  .hero-copy{grid-column:1;grid-row:2}
   .hero-card{gap:24px}
   .hero h1{font-size:clamp(2.4rem,9vw,4rem)}
   .hero-cta{margin-top:0}
@@ -1086,19 +1091,9 @@ if (/^#\//.test(location.hash)){ const h = location.hash.slice(2); history.repla
 
 
 /* ---------- Hero figure: the mark, extruded, as a Hairline line figure (vendor/hairline, MIT). lift.js registers itself
-   through window.hairline; initHero() mounts it whenever the home view renders and lines it up with the card. ---------- */
+   through window.hairline; initHero() mounts it whenever the home view renders. ---------- */
 let heroFigure = null, heroHandle = null;
 window.hairline = (figure) => { heroFigure = figure; initHero(); };
-function heroLead(){
-  const fig = document.getElementById('hero-fig'), card = document.querySelector('.hero-card');
-  const sil = fig && fig.querySelector('path.sil');
-  if (!sil || !card || matchMedia('(max-width:1260px)').matches){ fig?.style.removeProperty('--lead'); return; }
-  const M = sil.getScreenCTM(), n = sil.getAttribute('d').match(/-?[\d.]+/g).map(Number), pts = [];
-  for (let i = 0; i < n.length; i += 2){ const q = new DOMPoint(n[i], n[i + 1]).matrixTransform(M); pts.push([q.x, q.y]); }
-  const minx = Math.min(...pts.map((p) => p[0])), bl = pts.filter((p) => p[0] < minx + 1.5).reduce((a, b) => (b[1] > a[1] ? b : a));
-  const c = card.getBoundingClientRect(), now = parseFloat(fig.style.getPropertyValue('--lead')) || 0;
-  fig.style.setProperty('--lead', (now + c.top - (bl[1] + (bl[0] - c.right) * 0.5)).toFixed(1) + 'px');
-}
 function initHero(){
   if (heroHandle){ heroHandle.destroy(); heroHandle = null; }
   const stage = document.getElementById('hero-fig');
@@ -1111,11 +1106,7 @@ function initHero(){
   const svg = HL.mk('svg', { viewBox: '0 0 400 320', 'aria-hidden': 'true' }, stage);
   let t = 'rest';
   heroHandle = heroFigure.mount({ stage, svg, read: { get textContent(){ return t; }, set textContent(v){ t = v; } } }, heroFigure.range[1]);
-  // measure again once fonts and layout have settled
-  heroLead(); setTimeout(heroLead, 60); setTimeout(heroLead, 1800);
 }
-addEventListener('resize', heroLead);
-document.fonts.ready.then(heroLead);
 
 window.addEventListener('popstate', route);
 route();

@@ -27,8 +27,9 @@ function mount({ stage, svg, read }, value) {
       p.hr = ring(m.hole, 0.8);
       const clip = mk("clipPath", { id: id + i }, defs);
       p.cp = mk("path", {}, clip);
-      p.rim = mk("path", { class: "hi" }, p.el.g);
+      // The well goes in first so the window's rim is drawn on top of it.
       p.well = mk("path", { class: "lo nf", "clip-path": `url(#${id + i})` }, p.el.g);
+      p.rim = mk("path", { class: "hi" }, p.el.g);
     }
     return p;
   });
